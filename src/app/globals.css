@@ -131,3 +131,92 @@
     @apply font-sans;
   }
 }
+/* --- Pixel-art maze sprites (see src/lib/sprites.ts) ------------------------
+   Sprite sizes are art pixels x --u (CSS px per art pixel). --u is picked
+   here per screen size, and only ever a whole number, so the pixel art stays
+   crisp and every sprite's pixels stay the same size. Grid widths: --u 3 =
+   432px, --u 2 = 288px (fits a 320px phone with a margin). */
+
+/* Editor: one grid. */
+.maze-u {
+  --u: 2;
+}
+@media (min-width: 480px) {
+  .maze-u {
+    --u: 3;
+  }
+}
+
+/* Trainer: imagined + real side by side when they can fit, else stacked.
+   <480: stacked x2 · 480-671: stacked x3 · 672-1279: side by side x2 (plus
+   the settings sidebar from 1024) · 1280+: side by side x3 + sidebar
+   (2 x 432 + 24 gap + 24 gap + 320 sidebar = 1232, fits in 1280 minus the
+   page padding even with a 15px scrollbar). */
+.maze-u-trainer {
+  --u: 2;
+}
+@media (min-width: 480px) and (max-width: 671.98px) {
+  .maze-u-trainer {
+    --u: 3;
+  }
+}
+@media (min-width: 1280px) {
+  .maze-u-trainer {
+    --u: 3;
+  }
+}
+
+.pixelated {
+  image-rendering: pixelated;
+}
+
+/* Floor panel; the dark theme swaps in the darker panel. */
+.sprite-floor {
+  background-image: url("/sprites/floor.png");
+}
+.dark .sprite-floor {
+  background-image: url("/sprites/floor-dark.png");
+}
+
+/* Plays a horizontal strip of frames: set --strip to the strip's width in CSS
+   px and use `steps(<frame count>)` so it jumps frame to frame (no sliding). */
+@keyframes sprite-strip {
+  from {
+    background-position-x: 0;
+  }
+  to {
+    background-position-x: calc(-1 * var(--strip));
+  }
+}
+
+/* Same frames as sprite-strip, under another name: switching the robot
+   between walk and idle changes the animation name, which restarts it at
+   frame 0. */
+@keyframes sprite-strip-idle {
+  from {
+    background-position-x: 0;
+  }
+  to {
+    background-position-x: calc(-1 * var(--strip));
+  }
+}
+
+/* Cheat arrow: hops 1 art pixel (--nudge) forward and back, "pushing
+   through" the cube. Discrete jumps, no sliding between pixels. */
+@keyframes arrow-nudge {
+  0%,
+  49.9% {
+    translate: 0 0;
+  }
+  50%,
+  100% {
+    translate: var(--nudge) 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sprite-anim {
+    animation: none !important;
+    transition: none !important;
+  }
+}

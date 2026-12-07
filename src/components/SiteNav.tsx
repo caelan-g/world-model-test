@@ -8,6 +8,8 @@ import {
   NavigationMenuList,
   navigationMenuTriggerStyle,
 } from "@/components/ui/navigation-menu";
+import SoundToggle from "@/components/SoundToggle";
+import ThemeToggle from "@/components/ThemeToggle";
 import { createClient } from "@/lib/supabase/server";
 
 // Top bar on every page. The static part (brand + links) prerenders; the auth
@@ -38,6 +40,8 @@ export default function SiteNav() {
         </NavigationMenu>
 
         <div className="ml-auto flex items-center gap-2">
+          <SoundToggle />
+          <ThemeToggle />
           <Suspense fallback={<div className="h-8 w-36" />}>
             <AuthButtons />
           </Suspense>

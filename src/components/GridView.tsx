@@ -1,7 +1,10 @@
 "use client";
 
-import { useRef, type PointerEvent } from "react";
+import { useRef, type CSSProperties, type PointerEvent } from "react";
+import Robot from "@/components/Robot";
+import { portalStyle, propStyle } from "@/components/Sprite";
 import { EMPTY, GOAL, WALL, type Grid, type Pos } from "@/lib/env";
+import { ap, ARROW, PX_COMPACT, SPRITES, TILE } from "@/lib/sprites";
 
 type Props = {
   grid: Grid; // 0 empty, 1 wall, 2 goal
@@ -16,21 +19,48 @@ type Props = {
   heat?: number[]; // per square (row*6+col), 0..1: tinted by visit frequency
   trail?: Pos[]; // squares on a path, marked with small dots
   marks?: Pos[]; // squares outlined in red (e.g. reached by an impossible move)
-  // Bars on a square's side, in the direction of a move (0 up, 1 down, 2 left,
-  // 3 right). Red = model invents the move; violet = model wrongly blocks it.
+  // Model mistakes, per move (action: 0 up, 1 down, 2 left, 3 right):
+  //  - "invents" into a cube or off the board (the model lets the agent phase
+  //    through): a red arrow on the border, pointing into the cube.
+  //  - "invents" between two open squares (the model sends the agent to the
+  //    wrong place): a small red bar on that side.
+  //  - "blocks" (the model imagines a cube that isn't there): a ghost cube on
+  //    that square.
   edges?: Edge[];
   compact?: boolean; // small read-only preview (e.g. saved-maze cards)
 };
 
 export type Edge = { pos: Pos; action: number; kind: "invents" | "blocks" };
 
-// Where each action's bar sits on the square.
-const EDGE_SIDE = [
-  "top-0 inset-x-1 h-1", // up
-  "bottom-0 inset-x-1 h-1", // down
-  "left-0 inset-y-1 w-1", // left
-  "right-0 inset-y-1 w-1", // right
-];
+const DR = [-1, 1, 0, 0]; // row change per action (up, down, left, right)
+const DC = [0, 0, -1, 1];
+const ARROW_TURN = [270, 90, 180, 0]; // arrow.png points right
+
+// Where each action's bar sits on the square, in art pixels: 2 thick, just
+// inside the panel's 1-px seam, leaving the corners clear.
+function edgeStyle(action: number): CSSProperties {
+  const along = { [action < 2 ? "left" : "top"]: ap(3), [action < 2 ? "right" : "bottom"]: ap(3) };
+  const thick = action < 2 ? { height: ap(2) } : { width: ap(2) };
+  const side = (["top", "bottom", "left", "right"] as const)[action];
+  return { ...along, ...thick, [side]: ap(1) };
+}
+
+// The red arrow sits on the border the move crosses, centred on it, so it
+// starts in the agent's square and points into the square it would phase into
+// (a cube, or off the board). Positions are whole art pixels.
+function arrowStyle(e: Edge): CSSProperties {
+  const { row, col } = e.pos;
+  const cx = col * TILE + TILE / 2 + (DC[e.action] * TILE) / 2;
+  const cy = row * TILE + TILE / 2 + (DR[e.action] * TILE) / 2;
+  return {
+    left: ap(cx - ARROW / 2),
+    top: ap(cy - ARROW / 2),
+    width: ap(ARROW),
+    height: ap(ARROW),
+    rotate: `${ARROW_TURN[e.action]}deg`,
+    ["--nudge" as string]: ap(1),
+  };
+}
 
 // Display + pointer reporting only; no grid state. Reused for the editor and
 // for the real-vs-predicted grids later.
@@ -51,8 +81,25 @@ export default function GridView({
   const lastCell = useRef<string | null>(null);
   const draggable = Boolean(onDragStart);
   const interactive = Boolean(onCellClick || onDragStart);
+  const cellSize = ap(TILE); // one maze square
   const onTrail = new Set(trail?.map((p) => `${p.row}-${p.col}`));
   const marked = new Set(marks?.map((p) => `${p.row}-${p.col}`));
+  // Squares the model wrongly thinks are walls (the target of a "blocks" move).
+  const ghosts = new Set(
+    edges
+      ?.filter((e) => e.kind === "blocks")
+      .map((e) => `${e.pos.row + DR[e.action]}-${e.pos.col + DC[e.action]}`),
+  );
+  // Arrows only where reality really blocks the move (cube or board edge):
+  // that's what "phasing through" means. Other invented moves get a bar.
+  const phases = (e: Edge) => {
+    const r = e.pos.row + DR[e.action];
+    const c = e.pos.col + DC[e.action];
+    return r < 0 || r >= grid.length || c < 0 || c >= grid.length || grid[r][c] === WALL;
+  };
+  const invented = edges?.filter((e) => e.kind === "invents") ?? [];
+  const arrows = invented.filter(phases);
+  const bars = invented.filter((e) => !phases(e));
 
   // Which cell is under the pointer? elementFromPoint works for mouse and
   // touch alike (with touch, events keep going to the starting element).
@@ -98,8 +145,16 @@ export default function GridView({
   return (
     <div className="flex flex-col gap-2">
       {label && <h2 className="text-sm font-medium text-muted-foreground">{label}</h2>}
+      {/* No CSS gap or rounding: the floor sprite draws its own seams and
+          stepped corners, so every gap and edge is made of art pixels too. */}
       <div
-        className={`grid w-fit grid-cols-6 select-none ${compact ? "gap-0.5" : "gap-1"} ${draggable ? "touch-none" : ""}`}
+        className={`relative grid w-fit select-none ${draggable ? "touch-none" : ""}`}
+        // Scale: inherited from the page (--u, see .maze-u in globals.css), or
+        // fixed at 1 for compact previews.
+        style={{
+          gridTemplateColumns: `repeat(${grid.length}, ${cellSize})`,
+          ...(compact && { ["--u" as string]: PX_COMPACT }),
+        }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={endDrag}
@@ -125,51 +180,78 @@ export default function GridView({
                 }}
                 disabled={!interactive}
                 aria-label={`row ${row}, col ${col}`}
-                className={`relative flex items-center justify-center transition-colors ${
-                  compact ? "size-5 rounded-sm" : "size-12 rounded-md"
-                } ${cellColor(cell)} ${
-                  interactive ? "cursor-pointer hover:opacity-80" : "cursor-default"
+                className={`sprite-floor pixelated relative ${
+                  interactive ? "cursor-pointer hover:brightness-110" : "cursor-default"
                 }`}
+                style={{ width: cellSize, height: cellSize, backgroundSize: cellSize }}
               >
                 {h > 0 && (
                   <span
-                    className="absolute inset-0 rounded bg-amber-400"
-                    style={{ opacity: h * 0.85 }}
+                    className="absolute bg-amber-400"
+                    style={{ inset: ap(1), opacity: h * 0.85 }}
+                  />
+                )}
+                {onTrail.has(`${row}-${col}`) && !isAgent && (
+                  // 4x4 art px, centred on whole pixels ((24 - 4) / 2 = 10).
+                  <span
+                    className="absolute bg-blue-500/70"
+                    style={{ left: ap(10), top: ap(10), width: ap(4), height: ap(4) }}
+                  />
+                )}
+                {/* Props: 22x22, 1 art px of floor showing on each side. */}
+                {cell === WALL && (
+                  <span
+                    className="pixelated absolute"
+                    style={{ left: ap(1), top: ap(1), ...propStyle(SPRITES.cube) }}
+                  />
+                )}
+                {cell === GOAL && (
+                  <span
+                    className="sprite-anim pixelated absolute"
+                    style={{ left: ap(1), top: ap(1), ...portalStyle(compact) }}
+                  />
+                )}
+                {ghosts.has(`${row}-${col}`) && (
+                  <span
+                    className="pixelated absolute opacity-60"
+                    style={{ left: ap(1), top: ap(1), ...propStyle(SPRITES.cubeGhost) }}
                   />
                 )}
                 {marked.has(`${row}-${col}`) && (
-                  <span className="absolute inset-0 rounded ring-3 ring-red-500 ring-inset" />
+                  <span
+                    className="absolute border-red-500"
+                    style={{ inset: ap(1), borderWidth: ap(1) }}
+                  />
                 )}
-                {edges
-                  ?.filter((e) => e.pos.row === row && e.pos.col === col)
+                {bars
+                  .filter((e) => e.pos.row === row && e.pos.col === col)
                   .map((e) => (
                     <span
                       key={e.action}
-                      className={`absolute rounded-full ${EDGE_SIDE[e.action]} ${
-                        e.kind === "invents" ? "bg-red-500" : "bg-violet-400"
-                      }`}
+                      className="absolute bg-red-500"
+                      style={edgeStyle(e.action)}
                     />
                   ))}
-                {isAgent ? (
-                  <span className={`relative rounded-full bg-blue-500 ${compact ? "size-2.5" : "size-6"}`} />
-                ) : (
-                  onTrail.has(`${row}-${col}`) && (
-                    <span className="relative size-2 rounded-full bg-blue-500/70" />
-                  )
-                )}
               </button>
             );
           }),
         )}
+        {/* Arrows straddle two squares, so they live above the cells. The
+            inner span nudges 1 art px "through" the border, over and over. */}
+        {arrows.map((e) => (
+          <span
+            key={`${e.pos.row}-${e.pos.col}-${e.action}`}
+            className="pointer-events-none absolute"
+            style={arrowStyle(e)}
+          >
+            <span
+              className="sprite-anim pixelated absolute inset-0 animate-[arrow-nudge_900ms_linear_infinite]"
+              style={{ backgroundImage: `url(${SPRITES.arrow})`, backgroundSize: "100% 100%" }}
+            />
+          </span>
+        ))}
+        {agent && <Robot pos={agent} animate={!compact} />}
       </div>
     </div>
   );
-}
-
-function cellColor(cell: number): string {
-  // Explicit greys, not shadcn's `muted` (#f5f5f5): that's almost the page
-  // background, so empty squares disappeared.
-  if (cell === WALL) return "bg-neutral-800 dark:bg-neutral-300";
-  if (cell === GOAL) return "bg-green-500";
-  return "bg-neutral-200 dark:bg-neutral-800";
 }
