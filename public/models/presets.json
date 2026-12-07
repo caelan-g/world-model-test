@@ -1,0 +1,114 @@
+[
+  {
+    "mazes": 100,
+    "steps": 5,
+    "url": "/models/m100-s5/model.json",
+    "accuracy": 0.08382495835646864,
+    "blockedAccuracy": 0.13268709610173024
+  },
+  {
+    "mazes": 100,
+    "steps": 10,
+    "url": "/models/m100-s10/model.json",
+    "accuracy": 0.22194267073847862,
+    "blockedAccuracy": 0.3240045861997082
+  },
+  {
+    "mazes": 100,
+    "steps": 25,
+    "url": "/models/m100-s25/model.json",
+    "accuracy": 0.5436389505830095,
+    "blockedAccuracy": 0.49020220971440487
+  },
+  {
+    "mazes": 100,
+    "steps": 50,
+    "url": "/models/m100-s50/model.json",
+    "accuracy": 0.8159182398667407,
+    "blockedAccuracy": 0.5815613925370022
+  },
+  {
+    "mazes": 500,
+    "steps": 5,
+    "url": "/models/m500-s5/model.json",
+    "accuracy": 0.649621737923376,
+    "blockedAccuracy": 0.620648321867834
+  },
+  {
+    "mazes": 500,
+    "steps": 10,
+    "url": "/models/m500-s10/model.json",
+    "accuracy": 0.8467691560244308,
+    "blockedAccuracy": 0.6273712737127372
+  },
+  {
+    "mazes": 500,
+    "steps": 25,
+    "url": "/models/m500-s25/model.json",
+    "accuracy": 0.933335646862854,
+    "blockedAccuracy": 0.8269230769230769
+  },
+  {
+    "mazes": 500,
+    "steps": 50,
+    "url": "/models/m500-s50/model.json",
+    "accuracy": 0.9877151582454192,
+    "blockedAccuracy": 0.9672712111736502
+  },
+  {
+    "mazes": 1000,
+    "steps": 5,
+    "url": "/models/m1000-s5/model.json",
+    "accuracy": 0.8527380621876735,
+    "blockedAccuracy": 0.6791744840525329
+  },
+  {
+    "mazes": 1000,
+    "steps": 10,
+    "url": "/models/m1000-s10/model.json",
+    "accuracy": 0.9105011104941699,
+    "blockedAccuracy": 0.7567750677506775
+  },
+  {
+    "mazes": 1000,
+    "steps": 25,
+    "url": "/models/m1000-s25/model.json",
+    "accuracy": 0.9963561910049972,
+    "blockedAccuracy": 0.9896810506566605
+  },
+  {
+    "mazes": 1000,
+    "steps": 50,
+    "url": "/models/m1000-s50/model.json",
+    "accuracy": 1,
+    "blockedAccuracy": 1
+  },
+  {
+    "mazes": 2000,
+    "steps": 5,
+    "url": "/models/m2000-s5/model.json",
+    "accuracy": 0.9231850360910605,
+    "blockedAccuracy": 0.8003439649781113
+  },
+  {
+    "mazes": 2000,
+    "steps": 10,
+    "url": "/models/m2000-s10/model.json",
+    "accuracy": 0.9900229039422543,
+    "blockedAccuracy": 0.9713883677298312
+  },
+  {
+    "mazes": 2000,
+    "steps": 25,
+    "url": "/models/m2000-s25/model.json",
+    "accuracy": 1,
+    "blockedAccuracy": 1
+  },
+  {
+    "mazes": 2000,
+    "steps": 50,
+    "url": "/models/m2000-s50/model.json",
+    "accuracy": 1,
+    "blockedAccuracy": 1
+  }
+]
