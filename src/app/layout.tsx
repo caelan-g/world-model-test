@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "World Model POC",
+  title: "World Model Demonstration",
   description: "Train an agent inside a learned world model of a maze.",
 };
 

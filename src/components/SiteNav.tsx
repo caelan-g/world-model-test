@@ -20,7 +20,7 @@ export default function SiteNav() {
     <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
         <Link href="/" className="font-semibold tracking-tight">
-          World Model
+          World Model Demonstration
         </Link>
 
         <NavigationMenu className="hidden sm:flex">
